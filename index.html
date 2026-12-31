@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#141c2e" />
+    <meta name="description" content="Gungo — artilharia por turnos para jogar com os amigos." />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Gungo" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="format-detection" content="telephone=no" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="./icone-180.png" />
+    <link rel="icon" type="image/png" href="./favicon.png" />
+    <title>Gungo</title>
+    <!-- Tela de carregamento: fica aqui dentro para aparecer antes de o resto do jogo chegar. Quem a move é `src/ui/Loading.ts`. -->
+    <style>
+      body {
+        margin: 0;
+        background: #141c2e;
+      }
+      .loading {
+        --s: min(1vh, 0.72vw);
+        position: fixed;
+        inset: 0;
+        z-index: 50;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: calc(var(--s) * 4);
+        background: radial-gradient(ellipse 62% 58% at 50% 42%, #6e3030 0%, #3a2438 42%, #141c2e 100%) #141c2e;
+        transition: opacity 0.35s;
+      }
+      .loading.is-done {
+        opacity: 0;
+        pointer-events: none;
+      }
+      .loading img {
+        display: block;
+        height: calc(var(--s) * 66);
+        aspect-ratio: 1100 / 793;
+        animation: loading-in 0.5s ease-out;
+      }
+      /* Trilho de metal com ponteiras de latão; a brasa avança por dentro. */
+      .loading-bar {
+        --p: 0;
+        --h: max(calc(var(--s) * 4), 16px);
+        position: relative;
+        width: min(calc(var(--s) * 84), 84vw);
+        height: var(--h);
+        box-sizing: border-box;
+        border: max(calc(var(--s) * 0.55), 2.5px) solid #0a101d;
+        border-radius: 4px;
+        background: linear-gradient(180deg, #0f1626, #26304a);
+        box-shadow: 0 0 0 max(calc(var(--s) * 0.5), 2px) #66728f, 0 0 0 max(calc(var(--s) * 1), 4.5px) #0a101d;
+      }
+      .loading-bar::before,
+      .loading-bar::after {
+        content: '';
+        position: absolute;
+        z-index: 1;
+        top: 50%;
+        width: calc(var(--h) * 0.62);
+        height: calc(var(--h) * 1.72);
+        translate: 0 -50%;
+        box-sizing: border-box;
+        border: max(calc(var(--s) * 0.5), 2.5px) solid #0a101d;
+        border-radius: 5px;
+        background: linear-gradient(180deg, #ffdf9a, #e0a040 42%, #7d4a1c);
+      }
+      .loading-bar::before {
+        right: 100%;
+      }
+      .loading-bar::after {
+        left: 100%;
+      }
+      .loading-fill {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+      }
+      .loading-fill i {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(180deg, rgba(255, 246, 220, 0.6), rgba(255, 246, 220, 0) 40%, rgba(80, 10, 10, 0.35)), linear-gradient(90deg, #a52a1c, #e8582a 55%, #ffb347);
+        transform: translateX(calc((var(--p) - 1) * 100%));
+      }
+      .loading-fill i::after {
+        content: '';
+        position: absolute;
+        inset: 0 0 0 auto;
+        width: calc(var(--h) * 0.5);
+        background: linear-gradient(90deg, rgba(255, 246, 220, 0), #fff6dc);
+      }
+      .loading-text {
+        display: flex;
+        justify-content: space-between;
+        gap: 16px;
+        width: min(calc(var(--s) * 84), 84vw);
+        margin: 0;
+        color: #f4ead6;
+        font: 700 max(calc(var(--s) * 2.6), 14px) / 1.3 'Rubik', system-ui, sans-serif;
+      }
+      .loading-text b {
+        color: #ffb84a;
+        font-variant-numeric: tabular-nums;
+      }
+      .loading.is-stuck .loading-bar,
+      .loading.is-stuck b {
+        display: none;
+      }
+      .loading.is-stuck .loading-text {
+        justify-content: center;
+        text-align: center;
+      }
+      .loading button {
+        padding: 12px 28px;
+        border: 0;
+        background: #d63a1c;
+        color: #fff;
+        font: 900 max(calc(var(--s) * 2.6), 16px) 'Rubik', system-ui, sans-serif;
+        cursor: pointer;
+      }
+      .loading:not(.is-stuck) button {
+        display: none;
+      }
+      @keyframes loading-in {
+        from {
+          opacity: 0;
+          scale: 0.94;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .loading img {
+          animation: none;
+        }
+      }
+    </style>
+    <script type="module" crossorigin src="./assets/index-C-quulF0.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-BeAIKN2L.css">
+  </head>
+  <body>
+    <div id="stage"></div>
+    <div id="ui"></div>
+    <div class="loading" id="loading">
+      <img src="./assets/marca-Dj3R58pZ.webp" alt="Gungo" fetchpriority="high" draggable="false" />
+      <div class="loading-bar" role="progressbar" aria-label="Carregando o jogo" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <div class="loading-fill"><i></i></div>
+      </div>
+      <p class="loading-text"><span role="status">Baixando o jogo</span><b>0%</b></p>
+      <button type="button" onclick="location.reload()">Tentar de novo</button>
+    </div>
+    <script>
+      // Antes de o jogo chegar, a barra anda devagar até 20% sem fingir que terminou.
+      (function () {
+        var box = document.getElementById('loading');
+        var bar = box.querySelector('.loading-bar');
+        var text = box.querySelector('b');
+        var state = (window.__loading = { shown: 0, target: 0, next: 0.2, slow: 160 });
+        var last = performance.now();
+        state.paint = function () {
+          var n = Math.round(state.shown * 100);
+          bar.style.setProperty('--p', state.shown);
+          bar.setAttribute('aria-valuenow', n);
+          text.textContent = n + '%';
+        };
+        state.fail = function (message) {
+          box.classList.add('is-stuck');
+          box.querySelector('span').textContent = message;
+          state.stop = true;
+        };
+        (function step(now) {
+          if (state.stop) return;
+          var dt = Math.min(Math.max(now - last, 0), 100);
+          last = now;
+          // Corre até o que já carregou; dali em diante, vai devagar na direção da próxima parte.
+          var behind = state.target > state.shown;
+          var goal = behind ? state.target : state.next;
+          state.shown += (goal - state.shown) * (1 - Math.exp(-dt / (behind ? state.slow : 4000)));
+          if (behind && goal - state.shown < 0.004) state.shown = goal;
+          state.paint();
+          requestAnimationFrame(step);
+        })(last);
+        // Se o próprio jogo não chegar (rede caiu), a tela avisa em vez de ficar parada.
+        window.addEventListener('error', function (e) {
+          if (e.target && e.target.tagName === 'SCRIPT') state.fail('O jogo não chegou. Confira a internet e tente de novo.');
+        }, true);
+      })();
+    </script>
+    <noscript>O Gungo precisa de JavaScript para funcionar.</noscript>
+  </body>
+</html>
